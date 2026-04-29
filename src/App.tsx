@@ -150,11 +150,18 @@ const BattleEffect = () => (
   </div>
 );
 
+const BOARD_THEMES: Record<string, { dark: string, light: string, name: string }> = {
+  classic: { dark: '#8ca2ad', light: '#dee3e6', name: 'Mặc định' },
+  green: { dark: '#769656', light: '#eeeed2', name: 'Xanh lá' },
+  brown: { dark: '#b58863', light: '#f0d9b5', name: 'Nâu' }
+};
+
 export default function App() {
   const [game, setGame] = useState(new Chess());
   
   // App settings state
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [boardTheme, setBoardTheme] = useState('green');
   const [zenMode, setZenMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [boardOrientation, setBoardOrientation] = useState<'white' | 'black'>('white');
@@ -673,6 +680,27 @@ export default function App() {
                     </button>
                   </div>
                   
+                  <div>
+                    <label className="block text-sm font-medium mb-3 opacity-80">Chủ đề bàn cờ</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {Object.entries(BOARD_THEMES).map(([id, t]) => (
+                        <button
+                          key={id}
+                          onClick={() => setBoardTheme(id)}
+                          className={`flex flex-col items-center gap-1.5 p-2 rounded-xl border-2 transition-all ${boardTheme === id ? 'border-blue-500 bg-blue-500/10' : theme === 'dark' ? 'border-[#333] hover:border-[#444] bg-[#222]' : 'border-gray-200 hover:border-gray-300 bg-gray-50'}`}
+                        >
+                          <div className="size-8 rounded-md overflow-hidden grid grid-cols-2 grid-rows-2">
+                            <div style={{ backgroundColor: t.light }} />
+                            <div style={{ backgroundColor: t.dark }} />
+                            <div style={{ backgroundColor: t.dark }} />
+                            <div style={{ backgroundColor: t.light }} />
+                          </div>
+                          <span className="text-[10px] font-bold uppercase tracking-tight">{t.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  
                   <button 
                     onClick={() => { setZenMode(true); setSettingsOpen(false); }}
                     className={`w-full p-3 rounded-lg border text-sm font-medium transition flex items-center justify-center gap-2 ${theme === 'dark' ? 'bg-[#252525] border-[#444] hover:bg-[#333] text-white' : 'bg-gray-50 border-gray-300 hover:bg-gray-100 text-black'}`}
@@ -735,6 +763,7 @@ export default function App() {
                 >
                   <Chessboard 
                     options={(() => {
+                        const colors = BOARD_THEMES[boardTheme] || BOARD_THEMES.classic;
                         // Pre-calculate highlights for the entire board
                         const highlights: any = {
                           ...optionSquares,
@@ -754,11 +783,12 @@ export default function App() {
 
                           return (
                             <div 
+                              id={`square-${square}`}
                               style={{
                                 position: "relative",
                                 width: "100%",
                                 height: "100%",
-                                backgroundColor: isDarkSquare ? "#8ca2ad" : "#dee3e6",
+                                backgroundColor: isDarkSquare ? colors.dark : colors.light,
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
@@ -796,8 +826,8 @@ export default function App() {
                           },
                           boardOrientation: boardOrientation,
                           showNotation: false,
-                          darkSquareStyle: { backgroundColor: '#8ca2ad' },
-                          lightSquareStyle: { backgroundColor: '#dee3e6' },
+                          darkSquareStyle: { backgroundColor: colors.dark },
+                          lightSquareStyle: { backgroundColor: colors.light },
                           pieces: customPieces,
                           animationDurationInMs: 150,
                           squareRenderer
