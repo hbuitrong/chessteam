@@ -15,7 +15,7 @@
   },
   "build": {
     "appId": "com.chess.icysea",
-    "productName": "Icy Sea Chess",
+    "productName": "Blue Horse chessteam",
     "directories": {
       "output": "release"
     },

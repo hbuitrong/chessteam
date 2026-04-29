@@ -6,7 +6,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Chess, Square } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
-import { Copy, RotateCcw, Play, Pause, Maximize2, Settings } from 'lucide-react';
+import { Copy, RotateCcw, Play, Pause, Maximize2, Settings, Trophy } from 'lucide-react';
 import { openingBook, lookupByMoves } from '@chess-openings/eco.json';
 import confetti from 'canvas-confetti';
 
@@ -87,6 +87,23 @@ function playAlarm() {
     }
   } catch (e) {}
 }
+
+const HorseLogo = ({ size = 20, className = "" }: { size?: number, className?: string }) => (
+  <svg 
+    width={size} 
+    height={size} 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth="2" 
+    strokeLinecap="round" 
+    strokeLinejoin="round" 
+    className={className}
+  >
+    <path d="M18.8 19.4c0-2-2.5-3.5-2.5-3.5s-2-1.5-1.5-2.5c0 0 3.5-1.5 4-6 0 0 .5-4-3-5 0 0-2.5-1-5 .5 0 0-6 3.5-6 11.5 0 0 0 2 0 2l-2.5 3h16z" />
+    <path d="M12 12c.5 0 1 .5 1 1" />
+  </svg>
+);
 
 export default function App() {
   const [game, setGame] = useState(new Chess());
@@ -507,6 +524,17 @@ export default function App() {
           backgroundSize: '20px 20px'
         }}
       >
+          {/* Brand Header */}
+          {!zenMode && (
+            <div className="absolute top-6 left-6 flex items-center gap-2 z-10 pointer-events-none select-none">
+              <div className={`p-1.5 rounded-lg ${isDark ? 'bg-blue-600 text-white' : 'bg-blue-500 text-white shadow-md'}`}>
+                <HorseLogo size={20} />
+              </div>
+              <h1 className={`text-lg font-bold tracking-tight ${isDark ? 'text-white/90' : 'text-gray-900'}`}>
+                Blue Horse <span className="opacity-50 font-medium">chessteam</span>
+              </h1>
+            </div>
+          )}
           
           {/* Controls Overlay */}
           {!zenMode && (
@@ -673,7 +701,7 @@ export default function App() {
           </div>
 
           {currentOpening && (
-            <div className={`absolute top-6 left-6 z-20 pointer-events-none transition-all duration-300 ${currentOpening ? 'opacity-100' : 'opacity-0'} ${theme === 'dark' ? 'text-[#aaa]' : 'text-gray-500'}`}>
+            <div className={`absolute top-16 left-6 z-20 pointer-events-none transition-all duration-300 ${currentOpening ? 'opacity-100' : 'opacity-0'} ${theme === 'dark' ? 'text-[#aaa]' : 'text-gray-500'}`}>
               <span className="text-[0.7rem] font-medium tracking-tight italic">{currentOpening}</span>
             </div>
           )}
