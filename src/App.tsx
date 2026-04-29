@@ -9,6 +9,7 @@ import { Chessboard } from 'react-chessboard';
 import { Copy, RotateCcw, Play, Pause, Maximize2, Settings, Trophy } from 'lucide-react';
 import { openingBook, lookupByMoves } from '@chess-openings/eco.json';
 import confetti from 'canvas-confetti';
+import { motion, AnimatePresence } from 'motion/react';
 
 const moveSound = new Audio('https://images.chesscomfiles.com/chess-themes/sounds/_MP3_/default/move-self.mp3');
 const captureSound = new Audio('https://images.chesscomfiles.com/chess-themes/sounds/_MP3_/default/capture.mp3');
@@ -105,6 +106,50 @@ const HorseLogo = ({ size = 20, className = "" }: { size?: number, className?: s
   </svg>
 );
 
+const BattleEffect = () => (
+  <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+    {/* Impact Star */}
+    <motion.div
+      initial={{ scale: 0.5 }}
+      animate={{ 
+        scale: [0.5, 2.2, 1.8],
+        rotate: [0, 90, 0],
+        opacity: [1, 1, 0]
+      }}
+      transition={{ duration: 0.5, ease: "backOut" }}
+      className="w-full h-full flex items-center justify-center"
+    >
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+        <motion.div
+          key={angle}
+          initial={{ x: 0, y: 0, opacity: 0 }}
+          animate={{ 
+            x: Math.cos((angle * Math.PI) / 180) * 50, 
+            y: Math.sin((angle * Math.PI) / 180) * 50, 
+            opacity: [1, 0],
+            scale: [1, 0.5]
+          }}
+          transition={{ duration: 0.4 }}
+          className="absolute w-2 h-8 bg-yellow-200 shadow-[0_0_10px_rgba(255,255,251,0.8)]"
+          style={{ 
+            rotate: `${angle}deg`, 
+            borderRadius: '2px',
+            clipPath: 'polygon(50% 0%, 100% 100%, 0% 100%)'
+          }}
+        />
+      ))}
+    </motion.div>
+
+    {/* Single Expanding Ring */}
+    <motion.div
+      initial={{ scale: 0, opacity: 1, borderWidth: 8 }}
+      animate={{ scale: 4, opacity: 0, borderWidth: 0 }}
+      transition={{ duration: 0.4, ease: "easeOut" }}
+      className="absolute w-full h-full border-white/80 rounded-full blur-[2px]"
+    />
+  </div>
+);
+
 export default function App() {
   const [game, setGame] = useState(new Chess());
   
@@ -124,6 +169,9 @@ export default function App() {
   const [whiteTime, setWhiteTime] = useState(TOTAL_TIME);
   const [blackTime, setBlackTime] = useState(TOTAL_TIME);
   const [activeTimer, setActiveTimer] = useState<'w' | 'b' | null>(null);
+  
+  const [activeAnimations, setActiveAnimations] = useState<Record<string, 'move' | 'capture'>>({});
+  const [isShaking, setIsShaking] = useState(false);
   
   const [isGameOver, setIsGameOver] = useState(false);
   const [gameOverMessage, setGameOverMessage] = useState('');
@@ -248,16 +296,15 @@ export default function App() {
     const newSquares = {};
     moves.map((move) => {
       newSquares[move.to] = {
-        background:
+        backgroundImage:
           game.get(move.to) && game.get(move.to).color !== game.get(square).color
-            ? "radial-gradient(circle, rgba(0,0,0,.1) 85%, transparent 85%)"
-            : "radial-gradient(circle, rgba(0,0,0,.1) 20%, transparent 20%)",
-        borderRadius: "50%",
+            ? "radial-gradient(circle, rgba(0,0,0,.15) 85%, transparent 85%)"
+            : "radial-gradient(circle, rgba(0,0,0,.15) 25%, transparent 25%)",
       };
       return move;
     });
     newSquares[square] = {
-      background: "rgba(255, 255, 0, 0.4)",
+      backgroundColor: "rgba(255, 255, 0, 0.4)",
     };
     setOptionSquares(newSquares);
     return true;
@@ -432,6 +479,20 @@ export default function App() {
         playEffect(promoteSound);
       } else {
         playEffect(moveSound);
+      }
+      
+      // Trigger animations
+      if (isCapture) {
+        setIsShaking(true);
+        setTimeout(() => setIsShaking(false), 400); 
+        setActiveAnimations(prev => ({ ...prev, [targetSquare]: 'capture' }));
+        setTimeout(() => {
+          setActiveAnimations(prev => {
+            const next = { ...prev };
+            delete next[targetSquare];
+            return next;
+          });
+        }, 500); 
       }
       
       // Clock click sound removed as per user request
@@ -663,39 +724,88 @@ export default function App() {
                   ))}
                 </div>
 
-                <div style={{ width: `${boardWidth}px` }} className="max-w-full aspect-square border-[2px] border-[#2a2a2a] shadow-[0_20px_50px_rgba(0,0,0,0.5)] transition-[width] duration-200">
+                <motion.div 
+                  style={{ width: `${boardWidth}px` }} 
+                  animate={isShaking ? {
+                    x: [0, -3, 3, -2, 2, 0],
+                    y: [0, 1.5, -1.5, 1, -1, 0]
+                  } : { x: 0, y: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className="max-w-full aspect-square border-[2px] border-[#2a2a2a] shadow-[0_20px_50px_rgba(0,0,0,0.5)] transition-[width] duration-200"
+                >
                   <Chessboard 
-                    options={{
-                      position: displayFen,
-                      onPieceDrop: ({ sourceSquare, targetSquare }) => {
-                        if (isViewingHistory) return false;
-                        return onDrop(sourceSquare, targetSquare || '');
-                      },
-                      onPieceDrag: ({ piece, square }) => {
-                        if (isViewingHistory) return false;
-                        onPieceDragBegin(square || '');
-                      },
-                      onSquareClick: ({ piece, square }) => {
-                        if (isViewingHistory) return;
-                        onSquareClick(square || '');
-                      },
-                      boardOrientation: boardOrientation,
-                      showNotation: false,
-                      squareStyles: {
-                        ...optionSquares,
-                        ...(lastMove ? { 
-                          [lastMove.from]: { backgroundColor: 'rgba(100, 150, 255, 0.4)' },
-                          [lastMove.to]: { backgroundColor: 'rgba(100, 150, 255, 0.4)' } 
-                        } : {}),
-                        ...(moveFrom ? { [moveFrom]: { backgroundColor: 'rgba(255, 255, 0, 0.4)' } } : {})
-                      },
-                      darkSquareStyle: { backgroundColor: '#8ca2ad' },
-                      lightSquareStyle: { backgroundColor: '#dee3e6' },
-                      pieces: customPieces,
-                      animationDurationInMs: 150,
-                    }}
+                    options={(() => {
+                        // Pre-calculate highlights for the entire board
+                        const highlights: any = {
+                          ...optionSquares,
+                          ...(lastMove ? { 
+                            [lastMove.from]: { backgroundColor: 'rgba(59, 130, 246, 0.5)' },
+                            [lastMove.to]: { backgroundColor: 'rgba(59, 130, 246, 0.5)' } 
+                          } : {}),
+                          ...(moveFrom ? { [moveFrom]: { backgroundColor: 'rgba(234, 179, 8, 0.4)' } } : {}),
+                        };
+
+                        const squareRenderer = ({ square, children }: { square: string; children?: any }) => {
+                          const file = square.charCodeAt(0) - 97;
+                          const rank = parseInt(square[1]) - 1;
+                          const isDarkSquare = (file + rank) % 2 === 0;
+                          const sStyle = highlights[square] || {};
+                          const animation = activeAnimations[square];
+
+                          return (
+                            <div 
+                              style={{
+                                position: "relative",
+                                width: "100%",
+                                height: "100%",
+                                backgroundColor: isDarkSquare ? "#8ca2ad" : "#dee3e6",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                ...sStyle
+                              }}
+                            >
+                              {/* Only render AnimatePresence if there's a capture animation to save performance */}
+                              {animation === 'capture' && (
+                                <AnimatePresence>
+                                  <BattleEffect key={`battle-${square}`} />
+                                </AnimatePresence>
+                              )}
+
+                              {/* Piece Layer */}
+                              <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10 }}>
+                                {children}
+                              </div>
+                            </div>
+                          );
+                        };
+
+                        return {
+                          position: displayFen,
+                          onPieceDrop: ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string }) => {
+                            if (isViewingHistory) return false;
+                            return onDrop(sourceSquare, targetSquare || '');
+                          },
+                          onPieceDrag: ({ square }: { square: string }) => {
+                            if (isViewingHistory) return false;
+                            onPieceDragBegin(square || '');
+                          },
+                          onSquareClick: ({ square }: { square: string }) => {
+                            if (isViewingHistory) return;
+                            onSquareClick(square || '');
+                          },
+                          boardOrientation: boardOrientation,
+                          showNotation: false,
+                          darkSquareStyle: { backgroundColor: '#8ca2ad' },
+                          lightSquareStyle: { backgroundColor: '#dee3e6' },
+                          pieces: customPieces,
+                          animationDurationInMs: 150,
+                          squareRenderer
+                        };
+                      })()
+                    }
                   />
-                </div>
+                </motion.div>
               </div>
             </div>
           </div>
